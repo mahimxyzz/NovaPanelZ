@@ -1,0 +1,29 @@
+[Unit]
+Description=NovaPanel Minecraft Server Panel
+Documentation=https://pterodactyl.io/
+After=network.target mariadb.service mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=novapanel
+Group=novapanel
+WorkingDirectory=/opt/novapanel
+EnvironmentFile=/opt/novapanel/.env
+ExecStart=/opt/novapanel/runtime/node/bin/node --import tsx --disable-warning=ExperimentalWarning /opt/novapanel/app.ts
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/novapanel/storage /opt/novapanel/runtime
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=novapanel
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "deepslate",
+    "name": "Deepslate",
+    "mode": "dark",
+    "blurb": "Cool slate with emerald ore",
+    "bg": "#10171a",
+    "surface": "#1a2428",
+    "accent": "#34d399",
+    "text": "#e3eae9"
+  },
+  {
+    "id": "nether",
+    "name": "Nether",
+    "mode": "dark",
+    "blurb": "Basalt red and lava orange",
+    "bg": "#190f0f",
+    "surface": "#2b1a19",
+    "accent": "#ff7a45",
+    "text": "#f4e4df"
+  },
+  {
+    "id": "end",
+    "name": "End",
+    "mode": "dark",
+    "blurb": "Void violet with end-stone yellow",
+    "bg": "#130f21",
+    "surface": "#221c36",
+    "accent": "#d9e86b",
+    "text": "#ece6f7"
+  },
+  {
+    "id": "ocean",
+    "name": "Ocean monument",
+    "mode": "dark",
+    "blurb": "Deep teal and sea lantern",
+    "bg": "#091f28",
+    "surface": "#11303b",
+    "accent": "#3fd5f0",
+    "text": "#ddf0f4"
+  },
+  {
+    "id": "copper",
+    "name": "Oxidised copper",
+    "mode": "dark",
+    "blurb": "Verdigris walls, warm copper",
+    "bg": "#141f1a",
+    "surface": "#213129",
+    "accent": "#f0a070",
+    "text": "#e6eee9"
+  },
+  {
+    "id": "obsidian",
+    "name": "Obsidian",
+    "mode": "dark",
+    "blurb": "True black for OLED screens",
+    "bg": "#000000",
+    "surface": "#141418",
+    "accent": "#a78bfa",
+    "text": "#ececef"
+  },
+  {
+    "id": "snow",
+    "name": "Snowy plains",
+    "mode": "light",
+    "blurb": "Bright and crisp",
+    "bg": "#eef3f8",
+    "surface": "#ffffff",
+    "accent": "#1d63d8",
+    "text": "#172433"
+  },
+  {
+    "id": "cherry",
+    "name": "Cherry grove",
+    "mode": "light",
+    "blurb": "Blossom pink daylight",
+    "bg": "#fdf0f5",
+    "surface": "#ffffff",
+    "accent": "#c22f6b",
+    "text": "#351a27"
+  },
+  {
+    "id": "aurora",
+    "name": "Aurora",
+    "mode": "dark",
+    "blurb": "Northern lights over navy",
+    "bg": "#0a0f1f",
+    "surface": "#141b33",
+    "accent": "#5eead4",
+    "text": "#e4e9fb"
+  },
+  {
+    "id": "sunset",
+    "name": "Sunset",
+    "mode": "dark",
+    "blurb": "Plum dusk and coral",
+    "bg": "#1a0f1c",
+    "surface": "#2a1a2e",
+    "accent": "#fb7185",
+    "text": "#fbe9f1"
+  },
+  {
+    "id": "amethyst",
+    "name": "Amethyst",
+    "mode": "dark",
+    "blurb": "Purple geode glow",
+    "bg": "#14101f",
+    "surface": "#211a33",
+    "accent": "#c084fc",
+    "text": "#ede9fe"
+  },
+  {
+    "id": "glacier",
+    "name": "Glacier",
+    "mode": "dark",
+    "blurb": "Frosted blue-grey",
+    "bg": "#1b222c",
+    "surface": "#26303d",
+    "accent": "#7dd3fc",
+    "text": "#e5edf5"
+  },
+  {
+    "id": "matrix",
+    "name": "Redstone terminal",
+    "mode": "dark",
+    "blurb": "Green phosphor on black",
+    "bg": "#050a06",
+    "surface": "#0d160f",
+    "accent": "#4ade80",
+    "text": "#d1fadf"
+  },
+  {
+    "id": "gold",
+    "name": "Netherite gold",
+    "mode": "dark",
+    "blurb": "Charcoal with gilded edges",
+    "bg": "#121110",
+    "surface": "#1f1d1b",
+    "accent": "#fbbf24",
+    "text": "#f3eee6"
+  },
+  {
+    "id": "mint",
+    "name": "Mint",
+    "mode": "light",
+    "blurb": "Cool fresh daylight",
+    "bg": "#eefaf6",
+    "surface": "#ffffff",
+    "accent": "#0f766e",
+    "text": "#10302a"
+  },
+  {
+    "id": "paper",
+    "name": "Paper",
+    "mode": "light",
+    "blurb": "Warm and easy on the eyes",
+    "bg": "#f6f1e7",
+    "surface": "#fffdf8",
+    "accent": "#9a5b13",
+    "text": "#33291c"
+  }
+]

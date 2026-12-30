@@ -1,0 +1,38 @@
+/* NovaPanel admin skin over AdminLTE */
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap');
+body.skin-blue, body.skin-blue input, body.skin-blue button, body.skin-blue select { font-family: 'Manrope', system-ui, sans-serif; }
+h1, h2, h3, h4, .box-title, .main-header .logo { font-family: 'Sora', 'Manrope', sans-serif !important; }
+body .wrapper, .skin-blue .wrapper, .content-wrapper, .main-footer { background: rgb(var(--n800)) !important; color: rgb(var(--n200)); border-color: rgba(var(--n600), .5) !important; }
+.skin-blue .main-header .logo, .skin-blue .main-header .logo:hover, .skin-blue .main-header .navbar, .skin-blue .main-sidebar, .skin-blue .main-header .navbar .sidebar-toggle:hover { background: rgb(var(--n900)) !important; color: rgb(var(--n50)) !important; }
+.skin-blue .main-header .navbar .sidebar-toggle, .skin-blue .main-header .navbar .nav > li > a { color: rgb(var(--n200)) !important; }
+.skin-blue .main-header .navbar .nav > li > a:hover { background: rgb(var(--n700)) !important; }
+.skin-blue .sidebar-menu > li.header { background: transparent; color: rgb(var(--n400)); text-transform: capitalize; }
+.skin-blue .sidebar-menu > li > a { margin: 2px 8px; border-radius: 10px; border-left: 0 !important; color: rgb(var(--n300)); }
+.skin-blue .sidebar-menu > li:hover > a { background: rgb(var(--n700)) !important; color: rgb(var(--n50)) !important; }
+.skin-blue .sidebar-menu > li.active > a { background: rgba(var(--a), .16) !important; color: rgb(var(--a)) !important; }
+.content-header > h1, .content-header > h1 > small { color: rgb(var(--n50)) !important; }
+.content-header > h1 > small { display: block; margin-top: 4px; color: rgb(var(--n400)) !important; }
+.content-header > .breadcrumb a, .content-header > .breadcrumb > li { color: rgb(var(--n400)) !important; }
+.box, .small-box, .info-box, .nav-tabs-custom, .nav-tabs-custom > .tab-content, .modal-content, .panel, .well { background: rgb(var(--n700)) !important; color: rgb(var(--n100)) !important; border: 1px solid rgba(var(--n600), .7) !important; border-radius: 14px !important; box-shadow: none !important; }
+.box-header, .box-footer, .modal-header, .modal-footer, .panel-heading { background: transparent !important; border-color: rgb(var(--n600)) !important; color: rgb(var(--n50)) !important; }
+.table > thead > tr > th, .table > tbody > tr > td, .table > tbody > tr > th { border-color: rgb(var(--n600)) !important; color: rgb(var(--n100)); }
+.table-hover > tbody > tr:hover, .table-striped > tbody > tr:nth-of-type(odd) { background: rgba(var(--n600), .35) !important; }
+.form-control, .input-group-addon, .select2-container--default .select2-selection--single, .select2-container--default .select2-selection--multiple, .select2-dropdown { background: rgb(var(--n900)) !important; color: rgb(var(--n50)) !important; border-color: rgb(var(--n600)) !important; border-radius: 8px !important; }
+.select2-container--default .select2-selection--single .select2-selection__rendered { color: rgb(var(--n50)) !important; }
+label, .control-label, .box-title, .modal-title { color: rgb(var(--n50)); }
+.text-muted, .help-block, p.small, .text-gray { color: rgb(var(--n400)) !important; }
+a { color: rgb(var(--a)); } a:hover, a:focus { color: rgb(var(--al)); }
+code, pre { background: rgb(var(--n900)) !important; color: rgb(var(--al)) !important; border-color: rgb(var(--n600)) !important; }
+.btn { border-radius: 10px !important; }
+.btn-primary, .btn-primary:hover, .btn-primary:focus, a.btn-primary { background: rgb(var(--a)) !important; border-color: rgb(var(--a)) !important; color: rgb(var(--oa)) !important; }
+.btn-default { background: rgb(var(--n800)) !important; border-color: rgb(var(--n600)) !important; color: rgb(var(--n100)) !important; }
+.alert, .callout { border-radius: 12px !important; }
+.nv-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.nv-card { border: 1px solid rgb(var(--n600)); border-radius: 14px; overflow: hidden; background: rgb(var(--n700)); }
+.nv-preview { display: grid; grid-template-columns: 34px 1fr; gap: 8px; padding: 12px; height: 108px; }
+.nv-preview i { display: block; border-radius: 6px; }
+.nv-preview > i { height: 100%; } .nv-preview div i:first-child { height: 52px; } .nv-preview div i:last-child { height: 14px; width: 50%; margin-top: 12px; }
+.nv-card-body { padding: 14px; display: grid; gap: 6px; }
+.nv-card-body strong { color: rgb(var(--n50)); font-size: 1.1em; } .nv-card-body span { color: rgb(var(--n400)); }
+.box, .small-box, .info-box { transition: border-color .18s ease; }
+.box:hover, .small-box:hover, .info-box:hover { border-color: rgba(var(--a), .55) !important; }
