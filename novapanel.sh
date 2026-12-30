@@ -321,8 +321,24 @@ step_start() {
     cd "$APP_DIR"
     local p; p="$(pm2_bin)"
     "$p" delete "$APP_NAME_PM2" >/dev/null 2>&1 || true
+    rm -f "${PM2_HOME:-$HOME/.pm2}/logs/$APP_NAME_PM2"-*.log
     NOVA_NODE="$(node_bin)" "$p" start ecosystem.config.cjs
+    sleep 4
+    # A PM2 background process started from a folder that was since moved or deleted
+    # cannot launch anything. Restart it from the current PM2 and try again.
+    if pm2_daemon_stale; then
+        echo "PM2 is running from files that no longer exist; restarting it."
+        "$p" delete "$APP_NAME_PM2" >/dev/null 2>&1 || true
+        "$p" kill
+        "$p" resurrect || true
+        "$p" delete "$APP_NAME_PM2" >/dev/null 2>&1 || true
+        rm -f "${PM2_HOME:-$HOME/.pm2}/logs/$APP_NAME_PM2"-*.log
+        NOVA_NODE="$(node_bin)" "$p" start ecosystem.config.cjs
+    fi
     pm2_persist
+}
+pm2_daemon_stale() {
+    grep -qs "Cannot find module .*ProcessContainer" "${PM2_HOME:-$HOME/.pm2}/logs/$APP_NAME_PM2"-*.log
 }
 step_health() {
     local port i state; port="$(panel_port)"
@@ -386,13 +402,25 @@ prompt_admin() {
     done
 }
 
+has_admin() {
+    [[ -f "$APP_DIR/.env" ]] || return 1
+    [[ "$(env_get DB_CONNECTION)" == mysql ]] && return 0
+    local n; n="$(node_bin)" || return 1
+    "$n" --disable-warning=ExperimentalWarning -e '
+        const { DatabaseSync } = require("node:sqlite");
+        const db = new DatabaseSync(process.argv[1], { readOnly: true });
+        process.exit(db.prepare("SELECT 1 FROM users WHERE root_admin = 1 LIMIT 1").get() ? 0 : 1);
+    ' "$APP_DIR/storage/database.sqlite" 2>/dev/null
+}
+
 action_install() {
     title "Install NovaPanel"
     use_runtime_path
     import_legacy
     local port def=80 have_admin=0
     [[ $(id -u) -ne 0 ]] && def=8080
-    if [[ -f "$APP_DIR/.env" ]]; then def="$(panel_port)"; have_admin=1; fi
+    if [[ -f "$APP_DIR/.env" ]]; then def="$(panel_port)"; fi
+    if has_admin; then have_admin=1; fi
     [[ "$(pm2_state)" != online ]] && def="$(free_port "$def")"
     while true; do
         ask port "Panel port" "${NOVA_PORT:-$def}"
@@ -737,15 +765,14 @@ Unattended install: NOVA_YES=1 NOVA_PORT=8080 NOVA_ADMIN_EMAIL=... NOVA_ADMIN_US
 USAGE
 }
 
-# Run an action with "stop on first error" intact. (Calling it as "action || true"
-# would silently disable set -e inside it and report success after a failure.)
+# Run an action with "stop on first error" intact. Never call this with "|| something":
+# bash would then ignore set -e inside it and carry on past failed steps.
+RC=0
 run_action() {
-    local rc=0
     set +e
     ( set -e; "$@" )
-    rc=$?
+    RC=$?
     set -e
-    return "$rc"
 }
 
 menu() {
@@ -775,7 +802,7 @@ menu() {
                 act="${more[$CHOICE]}" ;;
             *) break ;;
         esac
-        run_action "$act" || true
+        run_action "$act"
         [[ "$act" == action_uninstall && ! -d "$APP_DIR" ]] && break
         printf '\n'; read -r -p "  ${M}Press Enter for the menu${R} " _ || break
     done
@@ -785,8 +812,8 @@ menu() {
 cmd="${1:-menu}"; shift || true
 case "$cmd" in
     menu) menu ;;
-    install|update|admin|start|stop|restart|status|logs|doctor|port|backup|restore|java|tunnel|uninstall) run_action "action_$cmd" "$@" ;;
-    cloudflare) run_action action_tunnel "$@" ;;
+    install|update|admin|start|stop|restart|status|logs|doctor|port|backup|restore|java|tunnel|uninstall) run_action "action_$cmd" "$@"; exit "$RC" ;;
+    cloudflare) run_action action_tunnel "$@"; exit "$RC" ;;
     version|--version) echo "$NOVA_VERSION" ;;
     help|--help|-h) usage ;;
     *) usage; exit 1 ;;

@@ -14,6 +14,10 @@ export async function runMigrations(): Promise<string[]> {
         .filter((f) => (driver === 'mysql' ? f.endsWith('.sql') && !f.endsWith('.sqlite.sql') : f.endsWith('.sqlite.sql')))
         .sort();
 
+    if (files.length === 0) {
+        throw new Error(`No ${driver} schema files in ${config.paths.migrationsDir}. The download is incomplete: unzip it again.`);
+    }
+
     // Ensure migrations table exists before checking executed migrations
     if (driver === 'mysql') {
         await db.execRaw(`
@@ -37,6 +41,16 @@ export async function runMigrations(): Promise<string[]> {
 
     const existingRows = await db.query<{ migration: string }>('SELECT migration FROM migrations');
     const executed = new Set(existingRows.map((r) => r.migration));
+
+    // An earlier empty or partial schema file can be recorded as done with no tables made.
+    if (driver === 'sqlite' && executed.size > 0) {
+        const users = await db.queryOne("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'");
+        if (!users) {
+            logger.info('Tables are missing, applying the schema again');
+            await db.execute('DELETE FROM migrations');
+            executed.clear();
+        }
+    }
     const maxBatchRow = await db.queryOne<{ max_batch: number | null }>('SELECT MAX(batch) AS max_batch FROM migrations');
     const nextBatch = (maxBatchRow?.max_batch || 0) + 1;
 
@@ -48,6 +62,9 @@ export async function runMigrations(): Promise<string[]> {
         }
         const sql = fs.readFileSync(path.join(config.paths.migrationsDir, file), 'utf8');
         logger.info('Executing database migration', { migration: migrationName, driver });
+        if (!sql.trim()) {
+            throw new Error(`Schema file ${file} is empty. Unzip the download again.`);
+        }
         await db.execRaw(sql);
         await db.execute('INSERT INTO migrations (migration, batch) VALUES (?, ?)', [migrationName, nextBatch]);
         ran.push(migrationName);
