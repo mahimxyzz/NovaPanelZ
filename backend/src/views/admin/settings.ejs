@@ -49,6 +49,25 @@
                     </div>
                     <hr style="border-top-color:#3c4b5c;margin:15px 0 20px;">
                     <div class="row">
+                        <div class="form-group col-md-12">
+                            <label class="control-label">User Registration</label>
+                            <div>
+                                <% const isSignupOn = settings['settings:nova:registration'] === '1'; %>
+                                <div class="btn-group" data-toggle="buttons">
+                                    <label class="btn btn-primary <%= !isSignupOn ? 'active' : '' %>">
+                                        <input type="radio" name="nova:registration" autocomplete="off" value="0" <%= !isSignupOn ? 'checked' : '' %>> Disabled
+                                    </label>
+                                    <label class="btn btn-primary <%= isSignupOn ? 'active' : '' %>">
+                                        <input type="radio" name="nova:registration" autocomplete="off" value="1" <%= isSignupOn ? 'checked' : '' %>> Enabled
+                                    </label>
+                                </div>
+                                <p class="text-muted" style="margin-top:8px;">
+                                    <small>Disabled by default. When enabled, anyone who can reach the login page can create a normal account. New accounts have no servers until you assign one.</small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
                         <div class="form-group col-md-6">
                             <label class="control-label">Playit.gg Tunnel Integration</label>
                             <div>

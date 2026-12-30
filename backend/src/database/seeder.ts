@@ -547,6 +547,36 @@ export async function runSeeders(): Promise<void> {
         }
     }
 
+    // Apps & bots: one egg per language, all run by apps/app-run.sh
+    let apps = await db.queryOne<{ id: number }>('SELECT id FROM nests WHERE name = ?', ['Apps & Bots']);
+    if (!apps) {
+        const res = await db.execute('INSERT INTO nests (uuid, author, name, description) VALUES (?, ?, ?, ?)', [
+            crypto.randomUUID(), 'support@novapanel.local', 'Apps & Bots', 'Discord bots and programs in many languages.',
+        ]);
+        apps = { id: res.insertId };
+    }
+    const languages = [
+        ['discord-node', 'Discord Bot (Node.js)', 'index.js'], ['discord-python', 'Discord Bot (Python)', 'bot.py'],
+        ['node', 'Node.js', 'index.js'], ['typescript', 'TypeScript', 'index.ts'], ['python', 'Python', 'main.py'],
+        ['java', 'Java (JAR)', 'app.jar'], ['go', 'Go', 'main.go'], ['bun', 'Bun', 'index.ts'], ['deno', 'Deno', 'main.ts'],
+        ['ruby', 'Ruby', 'main.rb'], ['php', 'PHP', 'main.php'], ['lua', 'Lua', 'main.lua'], ['c', 'C', 'main.c'],
+        ['cpp', 'C++', 'main.cpp'], ['bash', 'Bash', 'main.sh'],
+    ];
+    for (const [lang, name, file] of languages) {
+        if (await db.queryOne('SELECT id FROM eggs WHERE software_type = ?', ['app-' + lang])) continue;
+        const egg = await db.execute(
+            `INSERT INTO eggs (uuid, nest_id, author, name, description, features, docker_images, file_denylist,
+                startup, config_files, config_startup, config_logs, config_stop, software_type)
+             VALUES (?, ?, ?, ?, ?, '[]', ?, '[]', ?, '{}', '{}', '{}', '^C', ?)`,
+            [crypto.randomUUID(), apps.id, 'support@novapanel.local', name, name + ' app', JSON.stringify({ Host: 'java:auto' }), 'run {{MAIN_FILE}}', 'app-' + lang]
+        );
+        await db.execute(
+            `INSERT INTO egg_variables (egg_id, name, description, env_variable, default_value, user_viewable, user_editable, rules)
+             VALUES (?, 'Main file', 'File to run', 'MAIN_FILE', ?, 1, 1, 'required|string|max:120')`,
+            [egg.insertId, file]
+        );
+    }
+
     // 5. Seed default settings
     const defaultSettings: Record<string, string> = {
         'settings:app:name': config.appName,

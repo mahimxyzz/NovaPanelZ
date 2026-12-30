@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-#  NovaPanel - control center
+#  Aurelia - private server management
 #  Install, run, repair and back up your panel.   bash novapanel.sh help
 # ==============================================================================
 set -euo pipefail
@@ -18,69 +18,108 @@ LOG_FILE="${NOVA_LOG:-${TMPDIR:-/tmp}/novapanel-setup-$(id -u).log}"
 ASSUME_YES="${NOVA_YES:-0}"
 
 # ---------------------------------------------------------------- look & feel --
+# Change the look with:  bash novapanel.sh theme <name> ["Brand Name"]
+THEMES=(neon matrix arctic amber mono)
+THEME_FILE="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}/novapanel/style"
+
 TTY=0; [[ -t 1 && "${TERM:-dumb}" != "dumb" && -z "${NO_COLOR:-}" ]] && TTY=1
 case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]*) UTF=1 ;; *) UTF=0 ;; esac
 [[ "${NOVA_ASCII:-0}" == 1 ]] && UTF=0
+TRUECOLOR=0; [[ "${COLORTERM:-}" == *truecolor* || "${COLORTERM:-}" == *24bit* ]] && TRUECOLOR=1
 
-if (( TTY )); then
-    R=$'\e[0m' B=$'\e[1m' D=$'\e[2m'
-    V=$'\e[38;5;141m' C=$'\e[38;5;80m' G=$'\e[38;5;114m' Y=$'\e[38;5;221m' E=$'\e[38;5;203m' M=$'\e[38;5;245m' W=$'\e[38;5;255m'
-else
-    R="" B="" D="" V="" C="" G="" Y="" E="" M="" W=""
-fi
+valid_theme() { local t; for t in "${THEMES[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }
+clean_brand() { local b="${1//[^A-Za-z0-9 ]/}"; printf '%s' "${b:0:14}"; }
+
+# paint "R;G;B" 256code [fg|bg] -> escape sequence
+paint() {
+    local layer=38; [[ "${3:-fg}" == bg ]] && layer=48
+    if (( TRUECOLOR )); then printf '\e[%s;2;%sm' "$layer" "$1"; else printf '\e[%s;5;%sm' "$layer" "$2"; fi
+}
+
+apply_theme() {
+    local saved_theme="" saved_brand=""
+    if [[ -r "$THEME_FILE" ]]; then { IFS= read -r saved_theme; IFS= read -r saved_brand; } <"$THEME_FILE" || true; fi
+    THEME="${NOVA_THEME:-$saved_theme}"; valid_theme "$THEME" || THEME=neon
+    BRAND="$(clean_brand "${NOVA_BRAND:-$saved_brand}")"; [[ -n "${BRAND// /}" ]] || BRAND="Aurelia"
+
+    # accent and second accent (truecolor|256)
+    local a a8 b b8
+    case "$THEME" in
+        neon)   a="34;211;238"  a8=45  b="244;114;182" b8=205 ;;
+        matrix) a="74;222;128"  a8=78  b="190;242;100" b8=155 ;;
+        arctic) a="147;197;253" a8=111 b="226;232;240" b8=254 ;;
+        amber)  a="251;191;36"  a8=214 b="251;146;60"  b8=208 ;;
+        mono)   a="229;229;229" a8=254 b="163;163;163" b8=248 ;;
+    esac
+
+    if (( TTY )); then
+        R=$'\e[0m' B=$'\e[1m' D=$'\e[2m'
+        V="$(paint "$a" "$a8")" C="$(paint "$b" "$b8")"
+        BAR="$(paint "$a" "$a8" bg)$(paint "12;12;16" 233)$B" TAG="$(paint "$b" "$b8" bg)$(paint "12;12;16" 233)$B"
+        G="$(paint "134;184;134" 108)" Y="$(paint "222;180;98" 179)" E="$(paint "214;106;106" 167)"
+        M="$(paint "138;134;126" 245)" W="$(paint "244;244;245" 255)"
+    else
+        R="" B="" D="" V="" C="" BAR="" TAG="" G="" Y="" E="" M="" W=""
+    fi
+}
+apply_theme
+
 if (( UTF )); then
-    I_OK="✔" I_NO="✖" I_WARN="▲" I_DOT="●" I_PTR="❯" I_BAR="│" I_TOP="╭─" I_BOT="╰─" I_LINE="─" SPIN=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
+    I_OK="✓" I_NO="✕" I_WARN="!" I_DOT="■" I_PTR="»" I_SEL="▶" I_LINE="━" I_LEAD=" "
+    SPIN=('▖' '▘' '▝' '▗')
 else
-    I_OK="+" I_NO="x" I_WARN="!" I_DOT="*" I_PTR=">" I_BAR="|" I_TOP="+-" I_BOT="+-" I_LINE="-" SPIN=('|' '/' '-' '\')
+    I_OK="+" I_NO="x" I_WARN="!" I_DOT="*" I_PTR=">" I_SEL=">" I_LINE="-" I_LEAD="."
+    SPIN=('|' '/' '-' '\')
 fi
 
 say()  { printf '  %s\n' "$*"; }
-ok()   { printf '  %s%s%s %s\n' "$G" "$I_OK" "$R" "$*"; }
-warn() { printf '  %s%s%s %s\n' "$Y" "$I_WARN" "$R" "$*"; }
-err()  { printf '  %s%s%s %s\n' "$E" "$I_NO" "$R" "$*" >&2; }
-hint() { printf '    %s%s%s\n' "$M" "$*" "$R"; }
+ok()   { printf '  %s%s%s  %s\n' "$G" "$I_OK" "$R" "$*"; }
+warn() { printf '  %s%s%s  %s\n' "$Y" "$I_WARN" "$R" "$*"; }
+err()  { printf '  %s%s%s  %s\n' "$E" "$I_NO" "$R" "$*" >&2; }
+hint() { printf '     %s%s%s\n' "$M" "$*" "$R"; }
 
-rule() { local s=""; local i; for ((i = 0; i < ${1:-52}; i++)); do s+="$I_LINE"; done; printf '%s' "$s"; }
-card_open()  { printf '\n  %s%s%s %s%s%s\n' "$V" "$I_TOP" "$R" "$B$W" "$1" "$R"; }
-card_line()  { printf '  %s%s%s  %b\n' "$V" "$I_BAR" "$R" "${1:-}"; }
-card_kv()    { card_line "$(printf '%s%-10s%s %s' "$M" "$1" "$R" "$2")"; }
-card_close() { printf '  %s%s%s%s\n' "$V" "$I_BOT" "$(rule 50)" "$R"; }
+WIDTH=62
+rule() { local s=""; local i; for ((i = 0; i < ${1:-$WIDTH}; i++)); do s+="$I_LINE"; done; printf '%s' "$s"; }
+bar() { # bar "colour" "left text" "right text"  - a solid full-width strip
+    local gap=$(( WIDTH - ${#2} - ${#3} - 4 )); (( gap < 1 )) && gap=1
+    printf '  %s  %s%*s%s  %s\n' "$1" "$2" "$gap" "" "$3" "$R"
+}
+card_open()  { local t="${1^^}"; printf '\n  %s %s %s\n' "$TAG" "$t" "$R"; }
+card_line()  { printf '  %s%s%s %b\n' "$V" "$I_PTR" "$R" "${1:-}"; }
+card_kv()    { card_line "$(printf '%s%-14s%s %s' "$M" "$1" "$R" "$2")"; }
+card_close() { :; }
 
 banner() {
     (( TTY )) && printf '\e[H\e[2J\e[3J'
-    local art=(
-        ' _  _                 ___                 _ '
-        '| \| |_____ ____ _   | _ \__ _ _ _  ___  | |'
-        '| .` / _ \ V / _` |  |  _/ _` | '\'' \/ -_) | |'
-        '|_|\_\___/\_/\__,_|  |_| \__,_|_||_\___| |_|'
-    )
-    local shade=(141 105 75 80) i
     printf '\n'
-    for i in "${!art[@]}"; do
-        if (( TTY )); then printf '  \e[1;38;5;%sm%s\e[0m\n' "${shade[$i]}" "${art[$i]}"; else printf '  %s\n' "${art[$i]}"; fi
-    done
-    printf '  %sControl Center  v%s%s\n' "$M" "$NOVA_VERSION" "$R"
+    bar "$BAR" "${BRAND^^}  //  SERVER CONSOLE" "v$NOVA_VERSION"
+    printf '  %s%s%s\n' "$C" "$(rule)" "$R"
 }
 
-title() { banner; printf '\n  %s%s %s%s\n  %s%s%s\n' "$B$C" "$I_PTR" "$1" "$R" "$M" "$(rule)" "$R"; }
+title() { banner; printf '\n  %s%s %s%s\n' "$V$B" "$I_PTR$I_PTR" "${1^^}" "$R"; }
 
-# run_step "label" command...  - spinner, output goes to the log, stops on failure
+# run_step "label" command...  - progress animation, output goes to the log, stops on failure
+STEP_NOW=0 STEP_TOTAL=0
 run_step() {
     local label="$1"; shift
-    local rc=0 i=0 pid
+    local rc=0 i=0 pid began=$SECONDS tag=""
+    if (( STEP_TOTAL )); then
+        STEP_NOW=$((STEP_NOW + 1))
+        tag="$(printf '%2d/%-2d  ' "$STEP_NOW" "$STEP_TOTAL")"
+    fi
     printf '\n### %s\n' "$label" >>"$LOG_FILE"
     ( set -e; "$@" ) >>"$LOG_FILE" 2>&1 &
     pid=$!
     if (( TTY )); then
         while kill -0 "$pid" 2>/dev/null; do
-            printf '\r  %s%s%s %s' "$V" "${SPIN[i++ % ${#SPIN[@]}]}" "$R" "$label"
-            sleep 0.1
+            printf '\r\e[K  %s%s%s  %s%s%s%s %s%ss%s' "$V" "${SPIN[i++ % ${#SPIN[@]}]}" "$R" "$M" "$tag" "$R" "$label" "$M" "$((SECONDS - began))" "$R"
+            sleep 0.12
         done
         printf '\r\e[K'
     fi
     wait "$pid" || rc=$?
-    if (( rc == 0 )); then ok "$label"; return 0; fi
-    err "$label"
+    if (( rc == 0 )); then ok "$M$tag$R$label $M$((SECONDS - began))s$R"; return 0; fi
+    err "$tag$label"
     hint "Last lines of ${LOG_FILE}:"
     tail -n 15 "$LOG_FILE" | sed 's/^/      /' >&2
     return "$rc"
@@ -90,13 +129,13 @@ run_step() {
 ask() { # ask VAR "Question" "default"
     local __v="$1" q="$2" def="${3:-}" a=""
     if [[ "$ASSUME_YES" == 1 ]]; then printf -v "$__v" '%s' "$def"; return 0; fi
-    read -r -p "  ${C}?${R} ${q}${def:+ ${M}(${def})${R}}: " a || { err "No input."; exit 1; }
+    read -r -p "  ${V}${I_PTR}${R} ${q}${def:+ ${M}[${def}]${R}}  " a || { err "No input."; exit 1; }
     printf -v "$__v" '%s' "${a:-$def}"
 }
 confirm() { # confirm "Question" y|n
     local def="${2:-y}" a=""
     if [[ "$ASSUME_YES" == 1 ]]; then [[ "$def" == y ]]; return; fi
-    read -r -p "  ${C}?${R} $1 ${M}$([[ $def == y ]] && echo '[Y/n]' || echo '[y/N]')${R} " a || return 1
+    read -r -p "  ${V}${I_PTR}${R} $1 ${M}$([[ $def == y ]] && echo '[Y/n]' || echo '[y/N]')${R} " a || return 1
     a="${a:-$def}"; [[ "${a,,}" == y || "${a,,}" == yes ]]
 }
 
@@ -116,12 +155,13 @@ choose() {
         for i in "${!items[@]}"; do
             label="${items[$i]%%|*}"; desc="${items[$i]#*|}"
             if (( i == cur )); then
-                printf '\e[K  %s%s %-22s%s %s%s%s\n' "$B$V" "$I_PTR" "$label" "$R" "$C" "$desc" "$R"
+                local row; row="$(printf ' %s [%d] %-12s %-42s' "$I_SEL" "$((i + 1))" "$label" "$desc")"
+                printf '\e[K  %s%s%s\n' "$BAR" "${row:0:WIDTH}" "$R"
             else
-                printf '\e[K    %-22s %s%s%s\n' "$label" "$M" "$desc" "$R"
+                printf '\e[K     %s[%s%d%s]%s %-12s %s%s%s\n' "$M" "$V" "$((i + 1))" "$M" "$R" "$label" "$M" "$desc" "$R"
             fi
         done
-        printf '\e[K\n\e[K  %sUp/Down move   Enter select   q back%s\n' "$M" "$R"
+        printf '\e[K\n\e[K  %sUP/DOWN move  //  ENTER run  //  Q back%s\n' "$M" "$R"
         IFS= read -rsn1 key || { printf '\e[?25h'; return 1; }
         if [[ "$key" == $'\e' ]]; then
             rest=""; IFS= read -rsn2 -t 0.1 rest || true
@@ -191,11 +231,11 @@ pm2_state() { local i; i="$(pm2_info "${1:-$APP_NAME_PM2}")"; echo "${i%%|*}"; }
 
 state_badge() {
     case "$1" in
-        online)    printf '%s%s online%s' "$G" "$I_DOT" "$R" ;;
-        errored)   printf '%s%s errored - run Doctor%s' "$E" "$I_DOT" "$R" ;;
-        stopped|stopping) printf '%s%s stopped%s' "$Y" "$I_DOT" "$R" ;;
-        launching|"waiting restart") printf '%s%s starting%s' "$Y" "$I_DOT" "$R" ;;
-        not-added) printf '%s%s not started%s' "$M" "$I_DOT" "$R" ;;
+        online)    printf '%s%s In service%s' "$G" "$I_DOT" "$R" ;;
+        errored)   printf '%s%s Fault, run Repair%s' "$E" "$I_DOT" "$R" ;;
+        stopped|stopping) printf '%s%s Suspended%s' "$Y" "$I_DOT" "$R" ;;
+        launching|"waiting restart") printf '%s%s Preparing%s' "$Y" "$I_DOT" "$R" ;;
+        not-added) printf '%s%s Not launched%s' "$M" "$I_DOT" "$R" ;;
         no-pm2)    printf '%s%s PM2 not installed%s' "$M" "$I_DOT" "$R" ;;
         *)         printf '%s%s %s%s' "$Y" "$I_DOT" "$1" "$R" ;;
     esac
@@ -221,7 +261,7 @@ server_ip() {
 }
 require_app() {
     [[ -f "$APP_DIR/app.ts" ]] && is_installed && return 0
-    err "NovaPanel is not installed in $APP_DIR yet. Choose Install first."
+    err "$BRAND is not installed in $APP_DIR yet. Choose Set up first."
     return 1
 }
 nova_cli() { use_runtime_path; (cd "$APP_DIR" && "$(node_bin)" --import tsx --disable-warning=ExperimentalWarning scripts/nova-cli.ts "$@"); }
@@ -229,15 +269,16 @@ nova_cli() { use_runtime_path; (cd "$APP_DIR" && "$(node_bin)" --import tsx --di
 # ---------------------------------------------------------------- provisioning --
 step_system_tools() {
     local need=() t
-    for t in curl tar xz unzip openssl git; do command -v "$t" >/dev/null 2>&1 || need+=("$t"); done
+    for t in curl tar xz unzip openssl git python3; do command -v "$t" >/dev/null 2>&1 || need+=("$t"); done
+    python3 -c "import ensurepip" >/dev/null 2>&1 || need+=(python3-venv)
     (( ${#need[@]} == 0 )) && return 0
     if command -v apt-get >/dev/null 2>&1; then
         export DEBIAN_FRONTEND=noninteractive
         as_root apt-get update -qq
-        as_root apt-get install -y -qq curl ca-certificates tar xz-utils unzip openssl git procps
-    elif command -v dnf >/dev/null 2>&1; then as_root dnf install -y -q curl ca-certificates tar xz unzip openssl git procps-ng
-    elif command -v yum >/dev/null 2>&1; then as_root yum install -y -q curl ca-certificates tar xz unzip openssl git procps-ng
-    elif command -v apk >/dev/null 2>&1; then as_root apk add --no-cache bash curl ca-certificates tar xz unzip openssl git procps
+        as_root apt-get install -y -qq curl ca-certificates tar xz-utils unzip openssl git procps python3 python3-venv python3-pip
+    elif command -v dnf >/dev/null 2>&1; then as_root dnf install -y -q python3 curl ca-certificates tar xz unzip openssl git procps-ng
+    elif command -v yum >/dev/null 2>&1; then as_root yum install -y -q python3 curl ca-certificates tar xz unzip openssl git procps-ng
+    elif command -v apk >/dev/null 2>&1; then as_root apk add --no-cache bash python3 curl ca-certificates tar xz unzip openssl git procps
     else echo "Install these first: ${need[*]}"; return 1; fi
 }
 step_project_files() {
@@ -374,7 +415,7 @@ import_legacy() {
     "$p" delete "${LEGACY_PM2[0]}" >/dev/null 2>&1 || true
     "$p" save >/dev/null 2>&1 || true
     if [[ -n "$cwd" && "$cwd" != "$APP_DIR" && -f "$cwd/.env" && ! -f "$APP_DIR/.env" ]] &&
-        confirm "Copy its accounts, settings and server files into NovaPanel?" y; then
+        confirm "Copy its accounts, settings and server files into $BRAND?" y; then
         mkdir -p "$APP_DIR/storage"
         cp -a "$cwd/storage/." "$APP_DIR/storage/"
         cp -a "$cwd/.env" "$APP_DIR/.env"
@@ -396,8 +437,8 @@ prompt_admin() {
     while (( ${#ADMIN_PASS} < 8 )); do
         [[ "$ASSUME_YES" == 1 ]] && { err "NOVA_ADMIN_PASS needs 8+ characters."; return 1; }
         local again=""
-        read -r -s -p "  ${C}?${R} Password ${M}(8+ characters)${R}: " ADMIN_PASS || return 1; printf '\n'
-        read -r -s -p "  ${C}?${R} Repeat password: " again || return 1; printf '\n'
+        read -r -s -p "  ${V}${I_PTR}${R} Password ${M}[8+ characters]${R}  " ADMIN_PASS || return 1; printf '\n'
+        read -r -s -p "  ${V}${I_PTR}${R} Repeat password  " again || return 1; printf '\n'
         [[ "$ADMIN_PASS" == "$again" ]] || { err "Passwords do not match."; ADMIN_PASS=""; }
     done
 }
@@ -414,7 +455,8 @@ has_admin() {
 }
 
 action_install() {
-    title "Install NovaPanel"
+    preflight
+    title "Set up"
     use_runtime_path
     import_legacy
     local port def=80 have_admin=0
@@ -444,6 +486,7 @@ action_install() {
     printf '\n'
     : >"$LOG_FILE"; chmod 600 "$LOG_FILE"
     prime_sudo
+    STEP_NOW=0 STEP_TOTAL=$((11 + make_admin))
     run_step "System tools" step_system_tools
     run_step "Panel files" step_project_files
     run_step "Node.js 22+" step_node
@@ -456,8 +499,9 @@ action_install() {
     (( make_admin )) && run_step "Admin account" nova_cli create-admin "$ADMIN_EMAIL" "$ADMIN_USER" "$ADMIN_PASS"
     run_step "Port permission" step_port_permission
     start_and_verify
+    STEP_TOTAL=0
 
-    card_open "NovaPanel is live"
+    card_open "$BRAND is live"
     card_kv "Address" "${C}http://$(server_ip):$port${R}"
     (( make_admin )) && card_kv "Login" "$ADMIN_USER"
     card_kv "Logs" "bash novapanel.sh logs"
@@ -465,7 +509,7 @@ action_install() {
 }
 
 action_update() {
-    title "Update"
+    title "Upgrade"
     require_app
     : >"$LOG_FILE"; prime_sudo
     action_backup quiet
@@ -487,7 +531,7 @@ step_overlay() {
 }
 
 action_admin() {
-    title "Admin account"
+    title "Accounts"
     require_app
     hint "An existing email gets its password reset."
     prompt_admin
@@ -499,12 +543,12 @@ action_stop()    { local p; p="$(pm2_bin)" || { err "PM2 is not installed."; ret
 action_restart() { action_start; }
 
 action_status() {
-    title "Status"
+    title "Condition"
     local info state restarts mem cwd java
     info="$(pm2_info "$APP_NAME_PM2")"
     IFS='|' read -r state restarts mem cwd <<<"$info"
-    card_open "Panel"
-    card_kv "Service" "$(state_badge "$state")"
+    card_open "Service"
+    card_kv "State" "$(state_badge "$state")"
     card_kv "Installed" "$(is_installed && echo yes || echo no)"
     card_kv "Address" "http://127.0.0.1:$(panel_port)"
     card_kv "Memory" "${mem} MB"
@@ -529,7 +573,7 @@ action_logs() {
 }
 
 action_doctor() {
-    title "Doctor"
+    title "Repair"
     [[ -f "$APP_DIR/app.ts" ]] || { err "No panel files in $APP_DIR."; return 1; }
     use_runtime_path
     local problems=0 need_deps=0 need_env=0 need_port=0 port state
@@ -568,7 +612,7 @@ action_doctor() {
 }
 
 action_port() {
-    title "Change port"
+    title "Port"
     require_app
     local port="${1:-}"
     [[ -n "$port" ]] || ask port "New port" "$(panel_port)"
@@ -605,7 +649,7 @@ step_backup() { # step_backup FILE with_servers
     chmod 600 "$1"; rm -rf "$tmp"
 }
 action_backup() {
-    [[ "${1:-}" == quiet ]] || title "Backup"
+    [[ "${1:-}" == quiet ]] || title "Archive"
     require_app
     local servers=no f
     if [[ "${1:-}" != quiet ]] && confirm "Include Minecraft server files? (can be large)" n; then servers=yes; fi
@@ -614,7 +658,7 @@ action_backup() {
     hint "$f"
 }
 action_restore() {
-    title "Restore backup"
+    title "Recover"
     require_app
     local f="${1:-}" files=()
     if [[ -z "$f" ]]; then
@@ -639,7 +683,7 @@ action_restore() {
 }
 
 action_java() {
-    title "Java versions"
+    title "Java"
     require_app
     local vers=(8 11 17 21 25)
     choose "Java 8|Minecraft 1.8 - 1.16" "Java 11|older modded servers" "Java 17|Minecraft 1.18 - 1.20.4" \
@@ -670,7 +714,7 @@ tunnel_url() {
     cat "$d/$TUNNEL_PM2"-*.log 2>/dev/null | grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' | tail -n1 || true
 }
 action_tunnel() {
-    title "Cloudflare Tunnel"
+    title "Tunnel"
     local mode="${1:-}" p token="" url=""
     if [[ -z "$mode" ]]; then
         choose "Quick tunnel|free trycloudflare.com address" "Named tunnel|your own domain, needs a token" \
@@ -716,9 +760,9 @@ action_tunnel() {
 }
 
 action_uninstall() {
-    title "Uninstall"
+    title "Remove"
     # Only ever delete a folder that is recognisably this panel.
-    [[ -f "$APP_DIR/app.ts" && -f "$APP_DIR/novapanel.sh" && -f "$APP_DIR/ecosystem.config.cjs" ]] || { err "$APP_DIR does not look like NovaPanel. Nothing removed."; return 1; }
+    [[ -f "$APP_DIR/app.ts" && -f "$APP_DIR/novapanel.sh" && -f "$APP_DIR/ecosystem.config.cjs" ]] || { err "$APP_DIR does not look like a $BRAND install. Nothing removed."; return 1; }
     case "$APP_DIR" in /|/root|/home|/opt|"$HOME") err "Refusing to delete $APP_DIR"; return 1 ;; esac
     warn "Deletes $APP_DIR including the database and ALL Minecraft worlds."
     if [[ "${1:-}" != --purge ]]; then
@@ -738,13 +782,50 @@ action_uninstall() {
     rm -f /etc/cron.d/novapanel-resurrect 2>/dev/null || true
     cd /
     rm -rf -- "$APP_DIR"
-    ok "NovaPanel removed."
+    ok "$BRAND removed."
     exit 0
+}
+
+preflight() { # warn early instead of failing halfway
+    local mem disk
+    mem=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
+    disk=$(df -Pm "$SRC_DIR" | awk 'NR==2{print $4}')
+    card_open "System check"; card_kv "Memory" "${mem} MB"; card_kv "Free disk" "${disk} MB"; card_close
+    (( mem >= 1500 )) || warn "Under 1.5 GB RAM: Minecraft servers may crash."
+    (( disk >= 3000 )) || warn "Under 3 GB free disk."
+}
+
+action_languages() {
+    prime_sudo
+    run_step "Refreshing package lists" as_root apt-get update
+    run_step "Python, Go, Ruby, PHP, Lua, C/C++" as_root apt-get install -y python3 python3-venv python3-pip golang-go ruby-full php-cli lua5.4 build-essential
+    use_runtime_path
+    run_step "Bun and Deno" as_root env "PATH=$PATH" npm install -g bun deno || warn "Bun/Deno could not be installed."
+}
+
+action_theme() {
+    local name="${1:-}" brand="${2:-}"
+    if [[ -z "$name" ]]; then
+        title "Style"
+        choose "Neon|cyan and pink" "Matrix|terminal green" "Arctic|ice blue" "Amber|retro orange" \
+            "Mono|black and white" || return 0
+        name="${THEMES[$CHOICE]}"
+        ask brand "Brand name shown in the header" "$BRAND"
+    fi
+    name="${name,,}"
+    valid_theme "$name" || { err "Unknown theme. Choose: ${THEMES[*]}"; return 1; }
+    brand="$(clean_brand "${brand:-$BRAND}")"
+    [[ -n "${brand// /}" ]] || brand="$BRAND"
+    mkdir -p "$(dirname "$THEME_FILE")"
+    printf '%s\n%s\n' "$name" "$brand" >"$THEME_FILE"
+    apply_theme
+    banner; printf '\n'
+    ok "Saved: $THEME theme, \"$BRAND\""
 }
 
 usage() {
     cat <<USAGE
-NovaPanel Control Center v$NOVA_VERSION
+$BRAND v$NOVA_VERSION
 
   bash novapanel.sh                  interactive menu
   bash novapanel.sh install          install or reinstall
@@ -756,9 +837,11 @@ NovaPanel Control Center v$NOVA_VERSION
   bash novapanel.sh backup
   bash novapanel.sh restore [file]
   bash novapanel.sh update
+  bash novapanel.sh languages        install Python, Go, Ruby, PHP, Lua, C/C++, Bun, Deno
   bash novapanel.sh java             install another Java version
   bash novapanel.sh tunnel [quick|token|status|stop]
   bash novapanel.sh uninstall
+  bash novapanel.sh theme [neon|matrix|arctic|amber|mono] ["Brand"]
   bash novapanel.sh version
 
 Unattended install: NOVA_YES=1 NOVA_PORT=8080 NOVA_ADMIN_EMAIL=... NOVA_ADMIN_USER=... NOVA_ADMIN_PASS=... bash novapanel.sh install
@@ -779,40 +862,42 @@ menu() {
     [[ -t 0 ]] || { usage; return 0; }
     trap 'printf "\e[?25h\n"; exit 130' INT
     while true; do
+        apply_theme
         banner
-        card_open "Overview"
+        card_open "System"
         card_kv "Panel" "$(state_badge "$(pm2_state)")"
         card_kv "Port" "$(panel_port)"
         card_kv "Folder" "$APP_DIR"
         card_close
         printf '\n'
-        choose "Install|set up everything" "Doctor|fix errored / crashed panel" "Start or restart|bring the panel up" \
-            "Stop|take the panel offline" "Status|health and resources" "Logs|latest output" \
-            "More tools|port, admin, backup, Java, tunnel" "Exit|close" || break
+        choose "Set up|install everything" "Repair|diagnose and mend faults" "Launch|start or restart" \
+            "Suspend|take the panel offline" "Condition|health and resources" "Journal|recent activity" \
+            "Manage|port, backup, Java, style" "Depart|close" || break
         local act=""
         case "$CHOICE" in
             0) act=action_install ;; 1) act=action_doctor ;; 2) act=action_start ;; 3) act=action_stop ;;
             4) act=action_status ;; 5) act=action_logs ;;
             6)
                 banner; printf '\n'
-                choose "Change port|move to another port" "Admin account|create or reset password" "Backup|save database and settings" \
-                    "Restore|roll back to a backup" "Update|apply a newer version" "Java versions|add a runtime" \
-                    "Cloudflare Tunnel|public address without open ports" "Uninstall|remove everything" || continue
-                local more=(action_port action_admin action_backup action_restore action_update action_java action_tunnel action_uninstall)
+                choose "Port|move to another port" "Accounts|create or reset an admin" "Archive|save database and settings" \
+                    "Recover|return to an archive" "Upgrade|apply a newer version" "Java|add a runtime" \
+                    "Tunnel|public address via Cloudflare" "Remove|uninstall everything" \
+                    "Style|colours and name" || continue
+                local more=(action_port action_admin action_backup action_restore action_update action_java action_tunnel action_uninstall action_theme)
                 act="${more[$CHOICE]}" ;;
             *) break ;;
         esac
         run_action "$act"
         [[ "$act" == action_uninstall && ! -d "$APP_DIR" ]] && break
-        printf '\n'; read -r -p "  ${M}Press Enter for the menu${R} " _ || break
+        printf '\n'; read -r -p "  ${V}${I_PTR}${R} ${M}Press Enter to return${R} " _ || break
     done
-    say "Bye."
+    say "Until next time."
 }
 
 cmd="${1:-menu}"; shift || true
 case "$cmd" in
     menu) menu ;;
-    install|update|admin|start|stop|restart|status|logs|doctor|port|backup|restore|java|tunnel|uninstall) run_action "action_$cmd" "$@"; exit "$RC" ;;
+    install|update|admin|start|stop|restart|status|logs|doctor|port|backup|restore|java|languages|tunnel|uninstall|theme) run_action "action_$cmd" "$@"; exit "$RC" ;;
     cloudflare) run_action action_tunnel "$@"; exit "$RC" ;;
     version|--version) echo "$NOVA_VERSION" ;;
     help|--help|-h) usage ;;

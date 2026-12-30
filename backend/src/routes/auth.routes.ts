@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { config } from '../config/index';
 import { db } from '../database/driver';
 import { ensureCsrfCookie, formatApiError, getCookieOptions, sha256Hex } from '../middleware/session';
+import { getPanelTheme } from '../services/appearance';
 import { logActivity } from '../services/auditLog';
 import { verifyTotpCode } from '../utils/twoFactor';
 
@@ -157,6 +158,86 @@ router.post('/auth/setup', authLimiter, async (req: Request, res: Response) => {
         subjectId: newUserId,
     });
 
+    res.redirect('/');
+});
+
+// Public sign-up, off unless an admin enables it. Read on every request so switching it off is immediate.
+async function registrationOpen(): Promise<boolean> {
+    const row = await db.queryOne<{ value: string }>(
+        "SELECT value FROM settings WHERE `key` = 'settings:nova:registration'"
+    );
+    return row?.value === '1';
+}
+
+// Only successful sign-ups count, so typos do not lock anyone out.
+const signupLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    skipFailedRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: 'Too many accounts created from this address. Try again in an hour.',
+});
+
+async function renderRegister(req: Request, res: Response, error = '', form: Record<string, string> = {}) {
+    const siteSetting = await db.queryOne<{ value: string }>(
+        "SELECT value FROM settings WHERE `key` = 'settings:app:name'"
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(error ? 422 : 200).render('register', {
+        csrfToken: ensureCsrfCookie(req, res),
+        siteName: siteSetting?.value || config.appName,
+        panelTheme: await getPanelTheme(),
+        error,
+        form,
+    });
+}
+
+router.get('/auth/register', async (req: Request, res: Response) => {
+    if (req.user) return res.redirect('/');
+    if ((await countUsers()) === 0) return res.redirect('/auth/setup');
+    if (!(await registrationOpen())) return res.redirect('/auth/login');
+    await renderRegister(req, res);
+});
+
+router.post('/auth/register', authLimiter, signupLimiter, async (req: Request, res: Response) => {
+    // The first account must come from setup, which makes it the administrator.
+    if ((await countUsers()) === 0) return res.redirect('/auth/setup');
+    if (!(await registrationOpen())) {
+        return res.status(403).json(formatApiError(403, 'RegistrationClosedException', 'Registration is disabled.'));
+    }
+    if (req.user) return res.redirect('/');
+
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const fail = (message: string) => renderRegister(req, res, message, { email, username });
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 191) return fail('Enter a valid email address.');
+    if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+        return fail('Username must be 3 to 32 characters: letters, numbers, dots, underscores or hyphens.');
+    }
+    if (password.length < 8 || password.length > 128) return fail('Password must be between 8 and 128 characters.');
+    if (password !== String(req.body?.password_confirmation || '')) return fail('Passwords do not match.');
+
+    const taken = await db.queryOne('SELECT id FROM users WHERE LOWER(email) = ? OR LOWER(username) = ?', [email, username]);
+    if (taken) return fail('That email or username is already in use.');
+
+    const hash = await bcrypt.hash(password, 12);
+    let userId: number;
+    try {
+        const inserted = await db.execute(
+            `INSERT INTO users (uuid, username, email, name_first, name_last, password, language, root_admin, gravatar)
+             VALUES (?, ?, ?, ?, 'User', ?, 'en', 0, 1)`,
+            [crypto.randomUUID(), username, email, username, hash]
+        );
+        userId = Number(inserted.insertId);
+    } catch {
+        return fail('That account could not be created. Try a different email or username.');
+    }
+
+    await createSessionForUser(req, res, userId);
+    await logActivity({ event: 'auth:register', ip: req.ip, actorId: userId, subjectType: 'user', subjectId: userId });
     res.redirect('/');
 });
 

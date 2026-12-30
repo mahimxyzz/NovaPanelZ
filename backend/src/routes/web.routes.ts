@@ -38,19 +38,19 @@ const versionedMainBundle = `${cachedMainBundle}?v=${assetVersion}`;
 
 const localeCache = new Map<string, unknown>();
 const SETTINGS_CACHE_TTL_MS = 15_000;
-let settingsCache: { at: number; name: string; locale: string; playitEnabled: boolean } | null = null;
+let settingsCache: { at: number; name: string; locale: string; playitEnabled: boolean; registration: boolean } | null = null;
 
 export function invalidateSiteSettingsCache(): void {
     settingsCache = null;
 }
 
-async function getSiteSettings(): Promise<{ name: string; locale: string; playitEnabled: boolean }> {
+async function getSiteSettings(): Promise<{ name: string; locale: string; playitEnabled: boolean; registration: boolean }> {
     const now = Date.now();
     if (settingsCache && now - settingsCache.at < SETTINGS_CACHE_TTL_MS) {
         return settingsCache;
     }
     const rows = await db.query<{ key: string; value: string }>(
-        "SELECT `key`, value FROM settings WHERE `key` IN ('settings:app:name', 'settings:app:locale', 'settings:playit:enabled')"
+        "SELECT `key`, value FROM settings WHERE `key` IN ('settings:app:name', 'settings:app:locale', 'settings:playit:enabled', 'settings:nova:registration')"
     );
     const map = new Map(rows.map((r) => [r.key, r.value]));
     const rawPlayit = String(map.get('settings:playit:enabled') || '0').trim().toLowerCase();
@@ -59,6 +59,7 @@ async function getSiteSettings(): Promise<{ name: string; locale: string; playit
         name: map.get('settings:app:name') || config.appName,
         locale: map.get('settings:app:locale') || 'en',
         playitEnabled: rawPlayit === '1' || rawPlayit === 'true',
+        registration: map.get('settings:nova:registration') === '1',
     };
     return settingsCache;
 }
@@ -145,6 +146,7 @@ async function renderSpa(req: Request, res: Response) {
     const siteConfiguration = {
         name: siteSettings.name,
         locale: siteSettings.locale,
+        registration: siteSettings.registration,
         recaptcha: {
             enabled: false,
             siteKey: '',

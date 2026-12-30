@@ -1,7 +1,7 @@
 // Runs before first paint: apply this viewer's saved look, falling back to the panel default.
 (function () {
     var root = document.documentElement;
-    var DEFAULTS = { density: 'comfortable', bg: 'aurora', cards: 'solid', corners: 'rounded', text: 'normal', motion: 'on',
+    var DEFAULTS = { density: 'comfortable', bg: 'aurora', cards: 'glass', corners: 'rounded', text: 'normal', motion: 'on',
         accent: '', system: false, view: 'grid', alerts: false, sidebar: true };
     var dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -15,7 +15,7 @@
 
     function themeInfo(id) { return (window.NovaThemes || []).filter(function (t) { return t.id === id; })[0]; }
     function themeId() {
-        var chosen = read('nova:theme') || window.NovaDefaultTheme || 'deepslate';
+        var chosen = read('nova:theme') || window.NovaDefaultTheme || 'obsidian';
         if (!prefs.system || !dark) return chosen;
         var want = dark.matches ? 'dark' : 'light', info = themeInfo(chosen);
         if (info && info.mode === want) return chosen;

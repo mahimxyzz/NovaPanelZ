@@ -1,5 +1,15 @@
 [
   {
+    "id": "royal",
+    "name": "Royal",
+    "mode": "dark",
+    "blurb": "Ink black and champagne gold",
+    "bg": "#0e0e11",
+    "surface": "#17171c",
+    "accent": "#cfae70",
+    "text": "#ebe7df"
+  },
+  {
     "id": "deepslate",
     "name": "Deepslate",
     "mode": "dark",

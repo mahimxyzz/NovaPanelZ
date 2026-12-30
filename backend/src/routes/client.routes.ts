@@ -144,16 +144,16 @@ router.get('/', async (req: Request, res: Response) => {
     if (user.root_admin && (type === 'admin' || type === 'admin-all')) {
         const sql =
             type === 'admin'
-                ? `SELECT s.*, n.name AS node_name, n.fqdn AS node_fqdn, n.daemonSFTP, n.maintenance_mode, e.features AS egg_features
+                ? `SELECT s.*, n.name AS node_name, n.fqdn AS node_fqdn, n.daemonSFTP, n.maintenance_mode, e.features AS egg_features, e.software_type AS software_type
                    FROM servers s JOIN nodes n ON n.id = s.node_id JOIN eggs e ON e.id = s.egg_id
                    WHERE s.owner_id != ? ORDER BY s.id ASC`
-                : `SELECT s.*, n.name AS node_name, n.fqdn AS node_fqdn, n.daemonSFTP, n.maintenance_mode, e.features AS egg_features
+                : `SELECT s.*, n.name AS node_name, n.fqdn AS node_fqdn, n.daemonSFTP, n.maintenance_mode, e.features AS egg_features, e.software_type AS software_type
                    FROM servers s JOIN nodes n ON n.id = s.node_id JOIN eggs e ON e.id = s.egg_id
                    ORDER BY s.id ASC`;
         rows = await db.query<any>(sql, type === 'admin' ? [user.id] : []);
     } else {
         rows = await db.query<any>(
-            `SELECT DISTINCT s.*, n.name AS node_name, n.fqdn AS node_fqdn, n.daemonSFTP, n.maintenance_mode, e.features AS egg_features
+            `SELECT DISTINCT s.*, n.name AS node_name, n.fqdn AS node_fqdn, n.daemonSFTP, n.maintenance_mode, e.features AS egg_features, e.software_type AS software_type
              FROM servers s
              JOIN nodes n ON n.id = s.node_id
              JOIN eggs e ON e.id = s.egg_id

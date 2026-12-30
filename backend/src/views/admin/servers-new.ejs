@@ -104,6 +104,11 @@
                 <div class="box-header with-border"><h3 class="box-title">Minecraft Software Configuration</h3></div>
                 <div class="box-body">
                     <div class="form-group">
+                        <label>Quick pick</label><br>
+                        <button type="button" class="btn btn-default" data-pick="Python">Python</button>
+                        <button type="button" class="btn btn-default" data-pick="Node.js">Node.js</button>
+                    </div>
+                    <div class="form-group">
                         <label for="pNestId">Nest</label>
                         <select id="pNestId" name="nest_id" class="form-control">
                             <% for (const n of nests) { %>
@@ -166,6 +171,17 @@
 document.addEventListener('DOMContentLoaded', function() {
     var eggSelect = document.getElementById('pEggId');
     var startupInput = document.getElementById('pStartup');
+    document.querySelectorAll('[data-pick]').forEach(function(b) {
+        b.addEventListener('click', function() {
+            var opt = Array.from(eggSelect.options).find(function(o) { return o.text.trim() === b.dataset.pick; });
+            if (!opt) return;
+            eggSelect.value = opt.value;
+            startupInput.value = opt.dataset.startup;
+            var nest = document.getElementById('pNestId');
+            var apps = Array.from(nest.options).find(function(o) { return o.text.trim() === 'Apps & Bots'; });
+            if (apps) nest.value = apps.value;
+        });
+    });
     if (eggSelect && startupInput) {
         eggSelect.addEventListener('change', function() {
             var opt = eggSelect.options[eggSelect.selectedIndex];

@@ -26,7 +26,7 @@ export function isTheme(id: string): boolean {
 
 export async function getPanelTheme(): Promise<string> {
     const row = await db.queryOne<{ value: string }>('SELECT value FROM settings WHERE `key` = ?', [KEY]);
-    return row && isTheme(row.value) ? row.value : themes[0].id;
+    return row && isTheme(row.value) ? row.value : 'obsidian';
 }
 
 export async function setPanelTheme(id: string): Promise<void> {

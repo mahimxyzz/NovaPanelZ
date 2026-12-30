@@ -102,6 +102,7 @@ router.post('/settings', async (req: Request, res: Response) => {
         'settings:pterodactyl:auth:2fa_required': String(req.body?.['pterodactyl:auth:2fa_required'] || '0'),
         'settings:java:default_path': String(req.body?.['java:default_path'] || '').trim(),
         'settings:playit:enabled': playitEnabledVal,
+        'settings:nova:registration': req.body?.['nova:registration'] === '1' ? '1' : '0',
     };
     for (const [k, v] of Object.entries(updates)) {
         const exists = await db.queryOne('SELECT id FROM settings WHERE `key` = ?', [k]);
@@ -577,7 +578,7 @@ router.post('/servers/new', async (req: Request, res: Response) => {
             parseLimit(disk, 10240),
             parseLimit(cpu, 0),
             alloc.id,
-            Number(nest_id || egg.nest_id),
+            Number(egg.nest_id),
             egg.id,
             String(startup || egg.startup),
             String(image || 'java:auto'),

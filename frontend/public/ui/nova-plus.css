@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap');
+[data-theme="royal"] :is(h1,h2,.font-header,#logo a){font-family:'Cormorant Garamond',Georgia,serif!important;letter-spacing:.01em}
+[data-theme="royal"] :is(a[class*="ServerRow__StatusIndicatorBox"],[class*="GreyRowBox"],.nv-box,.nv-stat,.np-tile){border:1px solid rgba(var(--a),.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important}
+.np-dash{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.np-tile{padding:16px 18px;border-radius:var(--r);background:rgb(var(--n700));border:1px solid rgb(var(--n600))}
+.np-tile small{color:rgb(var(--n400));display:block}.np-tile b{font-size:1.8rem;color:rgb(var(--n50));font-variant-numeric:tabular-nums}
+.np-cmd{flex:1 1 220px;padding:8px 12px;border-radius:10px;border:1px solid rgb(var(--n600));background:rgb(var(--n800));color:rgb(var(--n50))}
+.np-win{position:fixed;inset:6vh 5vw;z-index:10000;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r);background:rgb(var(--n900));border:1px solid rgba(var(--a),.4);box-shadow:0 30px 80px #0009}
+.np-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.np-log{flex:1;overflow:auto;margin:0;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;background:#0b0c0f;color:#cfd3da;padding:12px;border-radius:10px}
+.np-log .w{color:#f5c56b}.np-log .e{color:#ff8a80}
+.np-dash{display:flex;flex-direction:column;animation:np-in .35s ease}@keyframes np-in{from{opacity:0;transform:translateY(8px)}}
+.np-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.np-tile{background:linear-gradient(145deg,rgba(var(--a),.1),rgb(var(--n700)) 55%)}
+.np-panel{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:var(--r);background:rgb(var(--n700));border:1px solid rgba(var(--a),.18)}
+.np-panel small{color:rgb(var(--n400))}.np-row{padding:8px 0;border-top:1px solid rgba(var(--n500),.25)}
+.np-name{flex:1;min-width:160px;color:rgb(var(--n100))}
+.np-led{width:9px;height:9px;border-radius:50%;background:#f87171}.np-led.running{background:#34d399;box-shadow:0 0 10px #34d399}.np-led.starting,.np-led.stopping{background:#fbbf24}
+.np-scroll{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;color:rgb(var(--n100))}.np-scroll>*{flex:none}.np-scroll>.np-log{flex:1}
+.nv-btn{transition:transform .15s,border-color .15s,background .15s}.nv-btn:hover{transform:translateY(-1px);background:rgba(var(--a),.14)}
+[class*="GreyRowBox"]{transition:transform .15s}[class*="GreyRowBox"]:hover{transform:translateX(3px)}
+*{scrollbar-width:thin;scrollbar-color:rgba(var(--a),.35) transparent}
+.np-hero{background:linear-gradient(120deg,rgba(var(--a),.22),rgb(var(--n700)) 60%)}.np-hero h2{margin:0;font-size:1.9rem;color:rgb(var(--n50))}
+.np-social{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.np-social a{display:inline-flex;align-items:center;gap:10px;padding:10px 20px 10px 16px;border-radius:12px;font-weight:600;font-size:.875rem;letter-spacing:.015em;text-decoration:none;color:rgb(var(--n50))!important;border:1px solid rgba(var(--n400),.28);background:linear-gradient(180deg,rgba(var(--n500),.22),rgba(var(--n800),.55)),rgb(var(--n800));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 8px rgba(0,0,0,.22);transition:border-color .2s,box-shadow .2s,transform .2s}
+.np-social svg{width:18px;height:18px;flex:none}
+.np-social .yt{--brand:255,62,62}.np-social .dc{--brand:124,136,255}
+.np-social a svg{color:rgb(var(--brand))}
+.np-social a:hover{transform:translateY(-1px);border-color:rgba(var(--brand),.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 22px rgba(var(--brand),.22)}
+.np-social a:focus-visible{outline:2px solid rgb(var(--brand));outline-offset:3px}
+.np-float{position:fixed;top:14px;right:14px;z-index:5;margin:0}
+.np-signup{margin:0 0 16px;text-align:center;font-size:.875rem;color:rgb(var(--n300))}.np-signup a{color:rgb(var(--al));font-weight:600}
+@media (prefers-reduced-motion:reduce){.np-social a{transition:none}.np-social a:hover{transform:none}}

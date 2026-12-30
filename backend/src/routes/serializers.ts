@@ -163,6 +163,7 @@ export function transformServer(
             invocation,
             docker_image: server.image,
             egg_features: eggFeatures,
+            software_type: server.software_type,
             feature_limits: {
                 databases: Number(server.database_limit || 0),
                 allocations: Number(server.allocation_limit || 0),
